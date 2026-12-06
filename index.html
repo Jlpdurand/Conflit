@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conflit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game" class="idle">
+  <header><span class="brand">Conflit</span><span id="status">Quartier général</span><span id="date"></span></header>
+  <main id="mapbox"><canvas id="map"></canvas><div id="banner" class="hidden" role="status"></div></main>
+  <aside>
+    <section><h2>Théâtre d'opérations</h2><canvas id="mini" width="298" height="179"></canvas></section>
+    <section><h2>Sélection</h2><div class="cardrow"><canvas id="card" width="108" height="84"></canvas><div id="card-lines"></div></div></section>
+    <section><h2>Reconnaissance</h2><div id="hover"></div></section>
+    <section><h2>Finances</h2>
+      <div class="line"><span>Trésor</span><span class="big" id="money">0</span></div>
+      <div class="line"><span>Revenu par mois</span><span id="income">0</span></div>
+      <div class="line hidden" id="oil-line"><span>Pétrole</span><span id="oil"></span></div>
+      <div class="line hidden" id="arsenal-line"><span>Arsenal</span><span id="arsenal"></span></div>
+      <div class="bar"><div id="next"></div></div>
+      <div class="bar"><i id="r1"></i><i id="r0"></i><i id="r2"></i></div>
+      <div class="line" id="count"></div>
+      <div id="caps"></div>
+    </section>
+  </aside>
+  <nav>
+    <button id="b-pause" data-action="pause">Pause</button>
+    <button id="b-speed" data-action="speed">Vitesse 1 / 4</button>
+    <button data-action="buy">Acheter <small>touche A</small></button>
+    <button id="b-stop" data-action="stop">Halte <small>touche S</small></button>
+    <button id="b-cover" data-action="cover" class="hidden">Couverture <small>touche V</small></button>
+    <button id="b-nuke" data-action="nuke" class="hidden">Missile <small>touche N</small></button>
+    <button id="b-scan" data-action="scan" class="hidden">Satellite <small>touche T</small></button>
+    <button id="b-aid" data-action="aid" class="hidden">Aide <small>touche E</small></button>
+    <button id="b-dest" data-action="dest">Destinations <small>touche D</small></button>
+    <button id="b-control" data-action="control">Contrôle <small>touche C</small></button>
+    <button id="b-relief" data-action="relief">Relief seul <small>touche R</small></button>
+    <button id="b-sound" data-action="sound">Son : oui</button>
+    <button data-action="menu">Menu <small>Échap</small></button>
+  </nav>
+</div>
+
+<div id="title" class="overlay">
+  <canvas id="globe" width="220" height="220"></canvas>
+  <div id="word"></div>
+  <div id="tagline">Stratégie mondiale en temps réel</div>
+  <div id="skip">Cliquez pour continuer</div>
+</div>
+
+<div id="main-menu" class="overlay hidden"><div class="window stack">
+  <h1>Quartier général</h1>
+  <button id="m-new">Nouvelle guerre</button>
+  <button disabled>Reprendre une partie – bientôt</button>
+  <button disabled>Créer un scénario – bientôt</button>
+  <button disabled>Revoir une bataille – bientôt</button>
+  <button id="m-help">Comment jouer</button>
+</div></div>
+
+<div id="setup" class="overlay hidden"><div class="window">
+  <h1>Préparer la guerre</h1>
+  <h3>Scénario</h3>
+  <div class="choices" data-group="scenario"><button value="1914" class="on">Les Tranchées 1914</button><button value="1941">Guerre totale 1941</button><button value="1983">Équilibre de la terreur 1983</button><button value="2040">Demain 2040</button><button value="inconnue">Terre inconnue</button></div>
+  <p class="dim note" id="scenario-note"></p>
+  <h3>Votre camp</h3>
+  <div class="choices" data-group="side"><button value="1" class="on">Bleu</button><button value="2">Rouge</button></div>
+  <h3>Adversaire</h3>
+  <div class="choices" data-group="level"><button value="recrue">Recrue</button><button value="lieutenant" class="on">Lieutenant</button><button value="colonel">Colonel</button><button value="general">Général</button><button value="marechal">Maréchal</button></div>
+  <p class="dim note" id="level-note"></p>
+  <h3>Trésor de départ de l'adversaire</h3>
+  <div class="choices" style="align-items:center"><button id="s-minus" style="flex:0">–</button><span class="big" id="s-money">060</span><button id="s-plus" style="flex:0">+</button><span class="dim">(le vôtre : <span id="s-mine">060</span>)</span></div>
+  <div class="footer"><button id="s-back">Retour</button><button id="s-go" class="on">Déclarer la guerre</button></div>
+</div></div>
+
+<div id="help" class="overlay hidden"><div class="window">
+  <h1>Comment jouer</h1>
+  <p><b>But :</b> occuper toutes les capitales ennemies. La partie commence en pause.</p>
+  <h3>Carte</h3>
+  <p>Zoom : molette ou pincement. Déplacement : glisser, ou flèches. Mini-carte : cliquer pour s'y rendre.</p>
+  <h3>Ordres</h3>
+  <p>Cliquez sur une unité, puis sur sa destination. Maj + clic ou Maj + glisser : plusieurs unités. Clic droit : ordre ou annulation.</p>
+  <p>Cliquez sur un ennemi pour l'attaquer : vos unités le poursuivent tant qu'il reste repéré. Un nouvel ordre ou Halte arrête la poursuite.</p>
+  <p>Pour traverser la mer, les troupes passent par un port allié, puis débarquent sur n'importe quelle côte.</p>
+  <h3>Prendre une ville</h3>
+  <p>Une ville ennemie sans défenseur tombe dès qu'une troupe entre dans son cercle (pointillés), même en passant. S'il y a des défenseurs dans le cercle, il faut d'abord les détruire.</p>
+  <p>Une ville <b>neutre</b> n'est occupée que par une troupe qui s'y arrête ; sa milice lui inflige quelques pertes.</p>
+  <h3>Guerre</h3>
+  <p>Une troupe engagée est clouée au sol. Attaquer de deux directions donne un bonus de flanc.</p>
+  <p>Désert, jungle, toundra et glace usent les troupes. Elles se réparent d'elles-mêmes dans vos villes, hors combat (croix verte).</p>
+  <p>Les croiseurs bombardent les côtes. Les sous-marins ne se voient que de près.</p>
+  <h3>Aviation (à partir de 1941)</h3>
+  <p>Les avions sont basés dans une ville (4 places) ou sur un porte-avions (3 places). Cliquez sur un avion puis sur un objectif dans son rayon d'action : il frappe et rentre se ravitailler.</p>
+  <p>Cliquez sur une autre ville alliée ou sur un porte-avions pour l'y transférer. Les chasseurs en « couverture » décollent seuls contre les avions repérés. Des avions surpris au sol dans une ville prise sont perdus.</p>
+  <h3>Temps modernes</h3>
+  <p><b>Pétrole (1983, 2040) :</b> blindés, navires et avions en consomment chaque mois. Sans pétrole, les avions restent au sol et les véhicules ralentissent. Prenez des puits.</p>
+  <p><b>Missile nucléaire :</b> achetez-le, appuyez sur N, cliquez deux fois sur la cible. Villes ruinées pendant un an, et plus d'aide étrangère pendant 8 mois.</p>
+  <p><b>Satellite (T) :</b> dévoile une région quelques instants. <b>Aide étrangère (E) :</b> versez de l'argent à une ville neutre jusqu'à ce qu'elle vous rejoigne.</p>
+  <h3>Touches</h3>
+  <p>Espace : pause. 1 à 4 : vitesse (1 est très lente). A : acheter. S : halte. D : destinations. C : contrôle. R : relief. M : son. G : aller à la dernière alerte. V : couverture aérienne. N : missile. T : satellite. E : aide. Échap : annuler, menu.</p>
+  <p class="dim">Cartographie : Natural Earth (domaine public). Terrains, frontières et forces sont simplifiés pour le jeu.</p>
+  <div class="footer"><span></span><button id="help-close" class="on">Compris</button></div>
+</div></div>
+
+<div id="shop" class="overlay hidden"><div class="window">
+  <h1>Recrutement</h1>
+  <table><thead><tr><th></th><th>Unité</th><th>Les nôtres</th><th>Repérées</th><th>Coût</th><th class="oilcol">Pétrole</th><th></th></tr></thead><tbody id="shop-rows"></tbody></table>
+  <p class="dim" style="margin-top:10px">Troupes et avions : dans une ville alliée. Navires : dans un port allié. Maj + clic pour en placer plusieurs.</p>
+  <div class="footer"><span>Trésor : <span class="big" id="shop-money">0</span></span><button id="shop-close">Fermer</button></div>
+</div></div>
+
+<div id="pause-menu" class="overlay hidden"><div class="window stack">
+  <h1>Jeu suspendu</h1>
+  <button id="p-resume" class="on">Retour à la carte</button>
+  <button id="p-help">Comment jouer</button>
+  <button id="p-resign">Capituler</button>
+  <button id="p-quit">Quitter la partie</button>
+  <p class="dim">La sauvegarde arrivera à l'étape 6.</p>
+</div></div>
+
+<div id="resign" class="overlay hidden"><div class="window stack">
+  <h1>Capituler ?</h1>
+  <button id="r-yes">Oui, déposer les armes</button>
+  <button id="r-no" class="on">Non, continuer le combat</button>
+</div></div>
+
+<div id="end" class="overlay hidden"><div class="window stack">
+  <h1 id="end-title"></h1>
+  <p id="end-text"></p>
+  <p class="dim" id="end-stats"></p>
+  <button id="e-map">Voir la carte</button>
+  <button id="e-menu" class="on">Quartier général</button>
+</div></div>
+
+<script src="map.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="sprites.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
